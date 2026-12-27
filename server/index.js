@@ -1,8 +1,14 @@
 import express from 'express';
 import http from 'http';
 import cors from 'cors';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { Server } from 'socket.io';
 import { badgeForScore, createShuffledMemoryDeck, MIND_MATCH_QUESTIONS } from './gameData.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DIST_DIR = path.resolve(__dirname, '..', 'dist');
 
 const PORT = Number(process.env.PORT || 4000);
 const app = express();
@@ -228,6 +234,15 @@ app.get('/api/rooms', (_req, res) => {
 app.get('/api/reports', (_req, res) => {
   res.json({ count: reports.length, recent: reports.slice(-10) });
 });
+
+// Serve built Vite frontend when running as a single web service (e.g. Render)
+if (fs.existsSync(DIST_DIR)) {
+  app.use(express.static(DIST_DIR));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/') || req.path.startsWith('/socket.io/')) return next();
+    return res.sendFile(path.join(DIST_DIR, 'index.html'));
+  });
+}
 
 io.on('connection', (socket) => {
   socket.emit('rooms:list', [...rooms.values()].filter((r) => !r.isPrivate).map(publicRoomSummary));

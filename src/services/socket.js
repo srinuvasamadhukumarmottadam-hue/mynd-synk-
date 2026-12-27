@@ -1,8 +1,14 @@
 import { io } from 'socket.io-client'
 
+const isLocalHost =
+  window.location.hostname === 'localhost' ||
+  window.location.hostname === '127.0.0.1'
+
 const SERVER_URL =
   import.meta.env.VITE_SOCKET_URL ||
-  `${window.location.protocol}//${window.location.hostname}:4000`
+  (isLocalHost
+    ? `${window.location.protocol}//${window.location.hostname}:4000`
+    : window.location.origin)
 
 let socketInstance = null
 
